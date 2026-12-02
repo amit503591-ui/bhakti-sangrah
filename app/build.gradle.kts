@@ -80,7 +80,6 @@ android {
         "/META-INF/*.version",
         "DebugProbesKt.bin",
         "kotlin-tooling-metadata.json",
-        "kotlin/**",
       )
     }
   }

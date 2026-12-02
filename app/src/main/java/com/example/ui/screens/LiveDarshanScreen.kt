@@ -2,11 +2,11 @@ package com.example.ui.screens
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.net.Uri
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.net.toUri
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -149,7 +149,7 @@ fun LiveDarshanScreen(
 
   fun openExternalYoutube(url: String) {
     runCatching {
-      context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+      context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     }
   }
 
@@ -545,6 +545,25 @@ private fun YouTubeEmbedWebView(
     }
   }
 
+  fun buildEmbedHtml(url: String): String =
+    """
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+        <style>
+          html,body{margin:0;padding:0;width:100%;height:100%;background:#1C1917;overflow:hidden;}
+          iframe{border:0;width:100%;height:100%;}
+        </style>
+      </head>
+      <body>
+        <iframe src="$url" referrerpolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allowfullscreen></iframe>
+      </body>
+    </html>
+    """.trimIndent()
+
   AndroidView(
     modifier = modifier,
     factory = { ctx ->
@@ -556,13 +575,27 @@ private fun YouTubeEmbedWebView(
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         webChromeClient = WebChromeClient()
         webViewClient = WebViewClient()
-        loadUrl(embedUrl)
+        tag = embedUrl
+        loadDataWithBaseURL(
+          "https://www.youtube-nocookie.com",
+          buildEmbedHtml(embedUrl),
+          "text/html",
+          "utf-8",
+          null,
+        )
         webViewRef = this
       }
     },
     update = { view ->
-      if (view.url != embedUrl) {
-        view.loadUrl(embedUrl)
+      if (view.tag != embedUrl) {
+        view.tag = embedUrl
+        view.loadDataWithBaseURL(
+          "https://www.youtube-nocookie.com",
+          buildEmbedHtml(embedUrl),
+          "text/html",
+          "utf-8",
+          null,
+        )
       }
     },
   )

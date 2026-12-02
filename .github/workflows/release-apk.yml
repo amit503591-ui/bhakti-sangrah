@@ -1,0 +1,143 @@
+name: Build Signed Release APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish a GitHub Release with the signed APK attached"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-signed-release-apk:
+    name: Build & Sign Release APK (R8 Shrunk)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Prepare Release Signing Keystore
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="${GITHUB_WORKSPACE}/my-upload-key.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
+            echo "Using persistent release signing keystore from GitHub Secrets."
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_FILE"
+            echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "signing_mode=persistent" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD secrets are not set. Generating an ephemeral RSA-2048 release keystore (alias=upload) so a signed release APK is still produced. For Play Store or seamless app updates, add those three GitHub Secrets."
+            EPHEMERAL_PASS="$(openssl rand -hex 20)"
+            echo "::add-mask::$EPHEMERAL_PASS"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_FILE" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias upload \
+              -storepass "$EPHEMERAL_PASS" \
+              -keypass "$EPHEMERAL_PASS" \
+              -dname "CN=Bhakti Sangrah, OU=Android Release, O=Bhakti Sangrah, L=IN, S=IN, C=IN"
+            echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "signing_mode=ephemeral" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Unit Tests
+        run: gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest"
+
+      - name: Build Signed & R8-Shrunk Release APK
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: Verify Release APK Signature & Non-Debuggable Flag
+        id: verify
+        run: |
+          APK_IN="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_IN" ]; then
+            echo "::error::Release APK was not generated at $APK_IN"
+            exit 1
+          fi
+
+          BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK_IN"
+
+          # Ensure this is strictly a non-debuggable release APK
+          if "$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_IN" | grep -q "application-debuggable"; then
+            echo "::error::Generated APK is marked debuggable! Aborting."
+            exit 1
+          fi
+
+          SHORT_SHA="${GITHUB_SHA::7}"
+          OUT_NAME="BhaktiSangrah-${SHORT_SHA}-release-signed.apk"
+          mkdir -p dist
+          cp "$APK_IN" "dist/$OUT_NAME"
+          APK_SIZE="$(du -h "dist/$OUT_NAME" | awk '{print $1}')"
+
+          echo "apk_path=dist/$OUT_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$OUT_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Signed Release APK Built Successfully"
+            echo "- **File:** \`$OUT_NAME\`"
+            echo "- **Size:** \`$APK_SIZE\` (R8 code shrinking + resource shrinking enabled)"
+            echo "- **Build Type:** Release (signed, non-debuggable)"
+            echo "- **Signing Key:** \`${{ steps.signing.outputs.signing_mode }}\`"
+            if [ "${{ steps.signing.outputs.signing_mode }}" = "ephemeral" ]; then
+              echo ""
+              echo "> **Tip for persistent app updates:** Generate your own keystore with \`keytool -genkeypair -keystore my-upload-key.jks -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias upload\` and add \`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, and \`KEY_PASSWORD\` under **Settings → Secrets and variables → Actions**."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Signed Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bhakti-sangrah-signed-release-apk
+          path: ${{ steps.verify.outputs.apk_path }}
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Publish GitHub Release with Signed APK
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('release-{0}', github.run_number) }}
+          name: "Bhakti Sangrah ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}"
+          body: |
+            Signed, R8-shrunk release APK for **Bhakti Sangrah** (${{ steps.verify.outputs.apk_size }}).
+            Verified non-debuggable with `apksigner`.
+          files: ${{ steps.verify.outputs.apk_path }}
+
+      - name: Clean Up Temporary Keystore
+        if: always()
+        run: rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks"

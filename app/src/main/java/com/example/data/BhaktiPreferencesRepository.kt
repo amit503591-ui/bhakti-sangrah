@@ -2,6 +2,7 @@ package com.example.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * Lightweight zero-dependency persistence backed by Android SharedPreferences.
@@ -13,14 +14,14 @@ class BhaktiPreferencesRepository(context: Context) {
   fun getBookmarks(): Set<String> = prefs.getStringSet(KEY_BOOKMARKS, emptySet()).orEmpty().toSet()
 
   fun saveBookmarks(ids: Set<String>) {
-    prefs.edit().putStringSet(KEY_BOOKMARKS, ids).apply()
+    prefs.edit { putStringSet(KEY_BOOKMARKS, ids) }
   }
 
   fun getCompletedChapters(): Set<String> =
     prefs.getStringSet(KEY_COMPLETED, emptySet()).orEmpty().toSet()
 
   fun saveCompletedChapters(ids: Set<String>) {
-    prefs.edit().putStringSet(KEY_COMPLETED, ids).apply()
+    prefs.edit { putStringSet(KEY_COMPLETED, ids) }
   }
 
   fun getMalaBeads(): Int = prefs.getInt(KEY_MALA_BEADS, 0).coerceIn(0, 107)
@@ -28,13 +29,16 @@ class BhaktiPreferencesRepository(context: Context) {
   fun getMalaCount(): Int = prefs.getInt(KEY_MALA_COUNT, 0).coerceAtLeast(0)
 
   fun saveMala(beads: Int, count: Int) {
-    prefs.edit().putInt(KEY_MALA_BEADS, beads).putInt(KEY_MALA_COUNT, count).apply()
+    prefs.edit {
+      putInt(KEY_MALA_BEADS, beads)
+      putInt(KEY_MALA_COUNT, count)
+    }
   }
 
   fun getSoundEnabled(): Boolean = prefs.getBoolean(KEY_SOUND, true)
 
   fun saveSoundEnabled(enabled: Boolean) {
-    prefs.edit().putBoolean(KEY_SOUND, enabled).apply()
+    prefs.edit { putBoolean(KEY_SOUND, enabled) }
   }
 
   fun getScriptMode(): ScriptMode {
@@ -43,19 +47,19 @@ class BhaktiPreferencesRepository(context: Context) {
   }
 
   fun saveScriptMode(mode: ScriptMode) {
-    prefs.edit().putString(KEY_SCRIPT, mode.name).apply()
+    prefs.edit { putString(KEY_SCRIPT, mode.name) }
   }
 
   fun getShowMeaning(): Boolean = prefs.getBoolean(KEY_MEANING, false)
 
   fun saveShowMeaning(show: Boolean) {
-    prefs.edit().putBoolean(KEY_MEANING, show).apply()
+    prefs.edit { putBoolean(KEY_MEANING, show) }
   }
 
   fun getFontSizeIndex(): Int = prefs.getInt(KEY_FONT_SIZE, 1).coerceIn(0, 3)
 
   fun saveFontSizeIndex(index: Int) {
-    prefs.edit().putInt(KEY_FONT_SIZE, index.coerceIn(0, 3)).apply()
+    prefs.edit { putInt(KEY_FONT_SIZE, index.coerceIn(0, 3)) }
   }
 
   companion object {

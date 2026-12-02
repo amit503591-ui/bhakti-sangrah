@@ -169,7 +169,7 @@ fun SacredHeader(
             testTag = "header_mala_button",
           )
           HeaderPillButton(
-            text = "★ Saved ($savedCount)",
+            text = "★ ${stringResource(R.string.nav_saved)} ($savedCount)",
             highlighted = isSavedSelected,
             onClick = onSavedClick,
             testTag = "header_saved_button",
