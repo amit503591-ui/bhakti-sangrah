@@ -1,0 +1,71 @@
+package com.example.data
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/**
+ * Lightweight zero-dependency persistence backed by Android SharedPreferences.
+ */
+class BhaktiPreferencesRepository(context: Context) {
+  private val prefs: SharedPreferences =
+    context.applicationContext.getSharedPreferences("bhakti_sangrah_prefs", Context.MODE_PRIVATE)
+
+  fun getBookmarks(): Set<String> = prefs.getStringSet(KEY_BOOKMARKS, emptySet()).orEmpty().toSet()
+
+  fun saveBookmarks(ids: Set<String>) {
+    prefs.edit().putStringSet(KEY_BOOKMARKS, ids).apply()
+  }
+
+  fun getCompletedChapters(): Set<String> =
+    prefs.getStringSet(KEY_COMPLETED, emptySet()).orEmpty().toSet()
+
+  fun saveCompletedChapters(ids: Set<String>) {
+    prefs.edit().putStringSet(KEY_COMPLETED, ids).apply()
+  }
+
+  fun getMalaBeads(): Int = prefs.getInt(KEY_MALA_BEADS, 0).coerceIn(0, 107)
+
+  fun getMalaCount(): Int = prefs.getInt(KEY_MALA_COUNT, 0).coerceAtLeast(0)
+
+  fun saveMala(beads: Int, count: Int) {
+    prefs.edit().putInt(KEY_MALA_BEADS, beads).putInt(KEY_MALA_COUNT, count).apply()
+  }
+
+  fun getSoundEnabled(): Boolean = prefs.getBoolean(KEY_SOUND, true)
+
+  fun saveSoundEnabled(enabled: Boolean) {
+    prefs.edit().putBoolean(KEY_SOUND, enabled).apply()
+  }
+
+  fun getScriptMode(): ScriptMode {
+    val saved = prefs.getString(KEY_SCRIPT, ScriptMode.HINDI.name)
+    return ScriptMode.entries.firstOrNull { it.name == saved } ?: ScriptMode.HINDI
+  }
+
+  fun saveScriptMode(mode: ScriptMode) {
+    prefs.edit().putString(KEY_SCRIPT, mode.name).apply()
+  }
+
+  fun getShowMeaning(): Boolean = prefs.getBoolean(KEY_MEANING, false)
+
+  fun saveShowMeaning(show: Boolean) {
+    prefs.edit().putBoolean(KEY_MEANING, show).apply()
+  }
+
+  fun getFontSizeIndex(): Int = prefs.getInt(KEY_FONT_SIZE, 1).coerceIn(0, 3)
+
+  fun saveFontSizeIndex(index: Int) {
+    prefs.edit().putInt(KEY_FONT_SIZE, index.coerceIn(0, 3)).apply()
+  }
+
+  companion object {
+    private const val KEY_BOOKMARKS = "bookmarks"
+    private const val KEY_COMPLETED = "completed_chapters"
+    private const val KEY_MALA_BEADS = "mala_beads"
+    private const val KEY_MALA_COUNT = "mala_count"
+    private const val KEY_SOUND = "sound_enabled"
+    private const val KEY_SCRIPT = "script_mode"
+    private const val KEY_MEANING = "show_meaning"
+    private const val KEY_FONT_SIZE = "font_size_index"
+  }
+}

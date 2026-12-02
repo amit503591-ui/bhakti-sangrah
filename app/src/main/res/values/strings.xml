@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Bhakti Sangrah</string>
+    <string name="app_title_hindi">श्री भक्ति संग्रह</string>
+    <string name="app_title_english">SHRI BHAKTI SANGRAH</string>
+    <string name="sacred_invocation">॥ ॐ श्री गणेशाय नमः • श्री सीतारामचन्द्राभ्यां नमः ॥</string>
+    <string name="nav_chalisas">Chalisas</string>
+    <string name="nav_aartis">Aartis</string>
+    <string name="nav_sunderkand">Sunderkand</string>
+    <string name="nav_ramayan">Ramayan</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_saved">Saved</string>
+    <string name="search_hint">Search deity, Chalisa, or Aarti (हिन्दी / English)…</string>
+    <string name="empty_hymns_title">No Sacred Hymns Found</string>
+    <string name="empty_hymns_subtitle">Try searching in English or Hindi, or reset your filters to view all hymns.</string>
+    <string name="reset_filters">Reset Filters</string>
+    <string name="chant_bead">Chant Bead (+1)</string>
+    <string name="reset">Reset</string>
+    <string name="close">Close</string>
+    <string name="bookmark">Bookmark</string>
+    <string name="remove_bookmark">Remove bookmark</string>
+    <string name="ring_ghanti">Ring Ghanti</string>
+    <string name="pushpanjali">Pushpanjali</string>
+    <string name="watch_youtube">Watch on YouTube</string>
+</resources>

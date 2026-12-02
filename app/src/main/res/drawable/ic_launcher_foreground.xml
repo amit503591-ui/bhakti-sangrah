@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Glowing outer flame halo -->
+    <path
+        android:fillAlpha="0.28"
+        android:fillColor="#FFFAA307"
+        android:pathData="M54,23 C63,34 65,46 54,55 C43,46 45,34 54,23 Z" />
+    <!-- Outer saffron flame -->
+    <path
+        android:fillColor="#FFF48C06"
+        android:pathData="M54,26 C60.5,35 62,45 54,53 C46,45 47.5,35 54,26 Z" />
+    <!-- Inner golden-white flame core -->
+    <path
+        android:fillColor="#FFFFF3B0"
+        android:pathData="M54,34 C57.5,40 58,46.5 54,51.5 C50,46.5 50.5,40 54,34 Z" />
+    <!-- Diya lamp bowl (golden brass) -->
+    <path
+        android:fillColor="#FFFAA307"
+        android:pathData="M27,57 C34,54 44,53 54,53 C64,53 74,54 81,57 C78,70 67,77 54,77 C41,77 30,70 27,57 Z" />
+    <!-- Diya decorative inner rim highlight -->
+    <path
+        android:fillColor="#FFD9531E"
+        android:pathData="M34,58 C41,56.5 47.5,56 54,56 C60.5,56 67,56.5 74,58 C71,62 63,64 54,64 C45,64 37,62 34,58 Z" />
+    <!-- Diya pedestal base -->
+    <path
+        android:fillColor="#FFD4AF37"
+        android:pathData="M42,78 L66,78 C68,81 69,82.5 69,83.5 L39,83.5 C39,82.5 40,81 42,78 Z" />
+</vector>

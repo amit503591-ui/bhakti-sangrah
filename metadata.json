@@ -1,0 +1,6 @@
+{
+  "name": "Bhakti Sangrah",
+  "description": "Sampoorna Chalisa, Sacred Aartis, Sunderkand, Shri Ramayan & Live Mandir Darshan with 108-Bead Jap Mala.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
