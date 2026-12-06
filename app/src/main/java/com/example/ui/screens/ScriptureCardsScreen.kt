@@ -54,8 +54,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.AartiCategory
+import com.example.data.AartiData
 import com.example.data.ChalisaCategory
 import com.example.data.ChalisaData
+import com.example.data.MantraCategory
+import com.example.data.MantraData
 import com.example.data.PortalSection
 import com.example.data.ScriptureItem
 import com.example.data.ScriptureType
@@ -74,6 +78,8 @@ fun ScriptureCardsScreen(
   state: BhaktiUiState,
   onSearchChange: (String) -> Unit,
   onCategorySelect: (ChalisaCategory) -> Unit,
+  onAartiCategorySelect: (AartiCategory) -> Unit,
+  onMantraCategorySelect: (MantraCategory) -> Unit,
   onOpenItem: (String) -> Unit,
   onToggleBookmark: (String) -> Unit,
   onResetFilters: () -> Unit,
@@ -84,13 +90,16 @@ fun ScriptureCardsScreen(
     when (state.activeSection) {
       PortalSection.CHALISAS ->
         "Sacred Chalisa Collection (श्री चालीसा संग्रह)" to
-          "Select a deity below to recite the Chalisa and count your 108-bead Jap Mala."
+          "Recite complete 40-verse Chalisas of major and local deities with Audio Path & 108-bead Jap Mala."
       PortalSection.AARTIS ->
         "Sampoorna Aarti Sangrah (सम्पूर्ण आरती संग्रह)" to
-          "Sing traditional Hindu Aartis with an interactive rotating Virtual Pooja Thali & Ghanti."
+          "Sing traditional & regional deity Aartis with interactive Virtual Pooja Thali & Temple Ghanti."
+      PortalSection.MANTRAS ->
+        "Sacred Deity Mantras (श्री देव मंत्र संग्रह)" to
+          "Chant Beej, Gayatri, protection, and regional deity mantras with Bhavarth meaning & Jap Mala."
       else ->
         "Saved Favorites & Bookmarks (पसंदीदा संग्रह)" to
-          "Quick access to your saved Chalisas, Aartis, Sunderkand Prasangs, and Ramayan Kands."
+          "Quick access to your saved Chalisas, Aartis, Mantras, Sunderkand Prasangs, and Ramayan Kands."
     }
 
   LazyVerticalGrid(
@@ -183,6 +192,76 @@ fun ScriptureCardsScreen(
               )
             }
           }
+        } else if (state.activeSection == PortalSection.AARTIS) {
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            AartiCategory.entries.forEach { category ->
+              val count =
+                if (category == AartiCategory.ALL) AartiData.items.size
+                else AartiData.items.count { it.aartiCategory == category }
+              val selected = state.activeAartiCategory == category
+              FilterChip(
+                selected = selected,
+                onClick = { onAartiCategorySelect(category) },
+                modifier = Modifier.testTag("aarti_chip_${category.name.lowercase()}"),
+                label = {
+                  Text(
+                    text = "${category.labelEn} / ${category.labelHi} ($count)",
+                    style = MaterialTheme.typography.labelMedium,
+                  )
+                },
+                colors =
+                  FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Maroon,
+                    selectedLabelColor = Marigold,
+                  ),
+                border =
+                  FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = selected,
+                    borderColor = GoldBorder.copy(alpha = 0.55f),
+                    selectedBorderColor = GoldBorder,
+                  ),
+              )
+            }
+          }
+        } else if (state.activeSection == PortalSection.MANTRAS) {
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            MantraCategory.entries.forEach { category ->
+              val count =
+                if (category == MantraCategory.ALL) MantraData.items.size
+                else MantraData.items.count { it.mantraCategory == category }
+              val selected = state.activeMantraCategory == category
+              FilterChip(
+                selected = selected,
+                onClick = { onMantraCategorySelect(category) },
+                modifier = Modifier.testTag("mantra_chip_${category.name.lowercase()}"),
+                label = {
+                  Text(
+                    text = "${category.labelEn} / ${category.labelHi} ($count)",
+                    style = MaterialTheme.typography.labelMedium,
+                  )
+                },
+                colors =
+                  FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Maroon,
+                    selectedLabelColor = Marigold,
+                  ),
+                border =
+                  FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = selected,
+                    borderColor = GoldBorder.copy(alpha = 0.55f),
+                    selectedBorderColor = GoldBorder,
+                  ),
+              )
+            }
+          }
         }
       }
     }
@@ -213,8 +292,13 @@ private fun ScriptureCard(
 ) {
   val badgeText =
     when (item.type) {
-      ScriptureType.CHALISA -> if (item.isFullText) "40 Verses" else "Essential"
-      ScriptureType.AARTI -> "🪔 Aarti"
+      ScriptureType.CHALISA ->
+        if (item.category == ChalisaCategory.LOCAL_DEITIES) "40 Verses • Local"
+        else if (item.isFullText) "40 Verses"
+        else "Essential"
+      ScriptureType.AARTI ->
+        if (item.aartiCategory == AartiCategory.LOCAL_DEITIES) "🪔 Regional" else "🪔 Aarti"
+      ScriptureType.MANTRA -> "📿 ${item.verses.size} Mantras"
       ScriptureType.SUNDERKAND -> "Prasang ${item.number}"
       ScriptureType.RAMAYAN -> "Kand ${item.number}"
     }
@@ -222,6 +306,7 @@ private fun ScriptureCard(
     when (item.type) {
       ScriptureType.CHALISA -> "चालीसा पढ़ें • Read Chalisa"
       ScriptureType.AARTI -> "आरती करें • Sing Aarti"
+      ScriptureType.MANTRA -> "मंत्र जप करें • Chant Mantras"
       ScriptureType.SUNDERKAND -> "पाठ पढ़ें • Read Prasang"
       ScriptureType.RAMAYAN -> "काण्ड पढ़ें • Read Kand"
     }

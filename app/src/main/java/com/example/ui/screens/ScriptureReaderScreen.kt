@@ -437,11 +437,18 @@ fun ScriptureReaderScreen(
           }
         }
 
-        // Opening Doha (Chalisas)
+        // Opening Doha / Invocation (Chalisas & Mantras)
         item.dohaOpening?.let { doha ->
           item {
+            val openBadge =
+              if (item.type == ScriptureType.MANTRA) {
+                if (state.scriptMode == ScriptMode.HINDI) "॥ ध्यान एवं आवाहन ॥"
+                else "|| DHYAN & INVOCATION ||"
+              } else {
+                if (state.scriptMode == ScriptMode.HINDI) "॥ दोहा ॥" else "|| DOHA ||"
+              }
             DohaCard(
-              badge = if (state.scriptMode == ScriptMode.HINDI) "॥ दोहा ॥" else "|| DOHA ||",
+              badge = openBadge,
               verse = doha,
               scriptMode = state.scriptMode,
               showMeaning = state.showMeaning,
@@ -458,6 +465,9 @@ fun ScriptureReaderScreen(
             when (item.type) {
               ScriptureType.AARTI ->
                 if (state.scriptMode == ScriptMode.HINDI) "॥ श्री आरती ॥" else "|| SACRED AARTI ||"
+              ScriptureType.MANTRA ->
+                if (state.scriptMode == ScriptMode.HINDI) "॥ पावन देव मंत्र ॥"
+                else "|| SACRED DEITY MANTRAS ||"
               ScriptureType.SUNDERKAND,
               ScriptureType.RAMAYAN ->
                 if (state.scriptMode == ScriptMode.HINDI) "॥ श्लोक, दोहा एवं चौपाई ॥"
@@ -494,13 +504,19 @@ fun ScriptureReaderScreen(
           )
         }
 
-        // Closing Doha (Chalisas)
+        // Closing Doha / Samarpan (Chalisas & Mantras)
         item.dohaClosing?.let { doha ->
           item {
-            DohaCard(
-              badge =
+            val closeBadge =
+              if (item.type == ScriptureType.MANTRA) {
+                if (state.scriptMode == ScriptMode.HINDI) "॥ समर्पण एवं शान्ति ॥"
+                else "|| SAMARPAN & SHANTI ||"
+              } else {
                 if (state.scriptMode == ScriptMode.HINDI) "॥ समापन दोहा ॥"
-                else "|| CLOSING DOHA ||",
+                else "|| CLOSING DOHA ||"
+              }
+            DohaCard(
+              badge = closeBadge,
               verse = doha,
               scriptMode = state.scriptMode,
               showMeaning = state.showMeaning,

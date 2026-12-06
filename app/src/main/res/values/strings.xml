@@ -5,11 +5,13 @@
     <string name="sacred_invocation">॥ ॐ श्री गणेशाय नमः • श्री सीतारामचन्द्राभ्यां नमः ॥</string>
     <string name="nav_chalisas">Chalisas</string>
     <string name="nav_aartis">Aartis</string>
+    <string name="nav_mantras">Mantras</string>
+    <string name="nav_epics">Ramayan</string>
     <string name="nav_sunderkand">Sunderkand</string>
     <string name="nav_ramayan">Ramayan</string>
     <string name="nav_live">Live</string>
     <string name="nav_saved">Saved</string>
-    <string name="search_hint">Search deity, Chalisa, or Aarti (हिन्दी / English)…</string>
+    <string name="search_hint">Search deity, Chalisa, Aarti, or Mantra (हिन्दी / English)…</string>
     <string name="empty_hymns_title">No Sacred Hymns Found</string>
     <string name="empty_hymns_subtitle">Try searching in English or Hindi, or reset your filters to view all hymns.</string>
     <string name="reset_filters">Reset Filters</string>

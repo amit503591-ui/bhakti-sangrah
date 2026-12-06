@@ -10,6 +10,7 @@ import com.example.data.RecitationSegment
 import com.example.data.RecitationSpeed
 import com.example.data.ScriptMode
 import com.example.data.ScriptureItem
+import com.example.data.ScriptureType
 import com.example.data.TtsPlaybackState
 import com.example.data.VoiceGender
 import java.util.Locale
@@ -328,6 +329,7 @@ class ScriptureReciter(
 
     fun buildQueue(item: ScriptureItem, scriptMode: ScriptMode): List<RecitationSegment> {
       val useHindi = scriptMode == ScriptMode.HINDI || scriptMode == ScriptMode.DUAL
+      val isMantra = item.type == ScriptureType.MANTRA
       val segments = mutableListOf<RecitationSegment>()
 
       item.dohaOpening?.let { doha ->
@@ -336,7 +338,7 @@ class ScriptureReciter(
             blockId = BLOCK_DOHA_OPEN,
             text = if (useHindi) doha.hi else doha.en,
             isHindi = useHindi,
-            label = "Opening Doha",
+            label = if (isMantra) "Opening Invocation" else "Opening Doha",
           )
         )
       }
@@ -347,7 +349,9 @@ class ScriptureReciter(
             blockId = verseBlockId(idx),
             text = if (useHindi) verse.hi else verse.en,
             isHindi = useHindi,
-            label = "Verse ${idx + 1} of ${item.verses.size}",
+            label =
+              if (isMantra) "Mantra ${idx + 1} of ${item.verses.size}"
+              else "Verse ${idx + 1} of ${item.verses.size}",
           )
         )
       }
@@ -358,7 +362,7 @@ class ScriptureReciter(
             blockId = BLOCK_DOHA_CLOSE,
             text = if (useHindi) doha.hi else doha.en,
             isHindi = useHindi,
-            label = "Closing Doha",
+            label = if (isMantra) "Closing Prayer" else "Closing Doha",
           )
         )
       }

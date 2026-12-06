@@ -3,6 +3,7 @@ package com.example.data
 enum class PortalSection {
   CHALISAS,
   AARTIS,
+  MANTRAS,
   SUNDERKAND,
   RAMAYAN,
   LIVE_DARSHAN,
@@ -12,6 +13,7 @@ enum class PortalSection {
 enum class ScriptureType {
   CHALISA,
   AARTI,
+  MANTRA,
   SUNDERKAND,
   RAMAYAN,
 }
@@ -21,6 +23,21 @@ enum class ChalisaCategory(val labelEn: String, val labelHi: String) {
   GODS("Gods", "देव"),
   GODDESSES("Goddesses", "देवी"),
   NAVAGRAHA("Navagraha & Sants", "नवग्रह व संत"),
+  LOCAL_DEITIES("Local & Regional", "लोक देवता"),
+}
+
+enum class AartiCategory(val labelEn: String, val labelHi: String) {
+  ALL("All", "सभी"),
+  MAJOR("Major Deities", "प्रमुख देव"),
+  LOCAL_DEITIES("Local & Regional", "लोक देवता"),
+}
+
+enum class MantraCategory(val labelEn: String, val labelHi: String) {
+  ALL("All", "सभी"),
+  MAJOR_GODS("Gods", "देव मंत्र"),
+  GODDESSES("Goddesses", "शक्ति मंत्र"),
+  PROTECTION_GRAHA("Navagraha & Raksha", "ग्रह व रक्षा"),
+  LOCAL_DEITIES("Local & Regional", "लोक देवता"),
 }
 
 enum class DarshanCategory(val label: String, val icon: String) {
@@ -71,6 +88,8 @@ data class ScriptureItem(
   val id: String,
   val type: ScriptureType,
   val category: ChalisaCategory = ChalisaCategory.ALL,
+  val aartiCategory: AartiCategory = AartiCategory.MAJOR,
+  val mantraCategory: MantraCategory = MantraCategory.MAJOR_GODS,
   val number: Int = 0,
   val nameHi: String,
   val nameEn: String,

@@ -5,6 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,8 +16,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -22,6 +28,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -31,9 +38,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,8 +88,8 @@ private val PRIMARY_DESTINATIONS =
   listOf(
     NavDestination(PortalSection.CHALISAS, R.string.nav_chalisas, "🕉️", "nav_chalisas"),
     NavDestination(PortalSection.AARTIS, R.string.nav_aartis, "🪔", "nav_aartis"),
-    NavDestination(PortalSection.SUNDERKAND, R.string.nav_sunderkand, "🐒", "nav_sunderkand"),
-    NavDestination(PortalSection.RAMAYAN, R.string.nav_ramayan, "🏹", "nav_ramayan"),
+    NavDestination(PortalSection.MANTRAS, R.string.nav_mantras, "📿", "nav_mantras"),
+    NavDestination(PortalSection.SUNDERKAND, R.string.nav_epics, "🏹", "nav_ramayan"),
     NavDestination(PortalSection.LIVE_DARSHAN, R.string.nav_live, "📺", "nav_live"),
   )
 
@@ -123,7 +134,10 @@ fun BhaktiSangrahApp(vm: BhaktiViewModel = viewModel()) {
             tonalElevation = 4.dp,
           ) {
             PRIMARY_DESTINATIONS.forEach { dest ->
-              val selected = state.activeSection == dest.section
+              val selected =
+                state.activeSection == dest.section ||
+                  (dest.section == PortalSection.SUNDERKAND &&
+                    state.activeSection == PortalSection.RAMAYAN)
               NavigationBarItem(
                 selected = selected,
                 onClick = { vm.switchSection(dest.section) },
@@ -159,7 +173,10 @@ fun BhaktiSangrahApp(vm: BhaktiViewModel = viewModel()) {
               contentColor = Parchment,
             ) {
               PRIMARY_DESTINATIONS.forEach { dest ->
-                val selected = state.activeSection == dest.section
+                val selected =
+                  state.activeSection == dest.section ||
+                    (dest.section == PortalSection.SUNDERKAND &&
+                      state.activeSection == PortalSection.RAMAYAN)
                 NavigationRailItem(
                   selected = selected,
                   onClick = { vm.switchSection(dest.section) },
@@ -191,7 +208,7 @@ fun BhaktiSangrahApp(vm: BhaktiViewModel = viewModel()) {
               savedCount = state.bookmarks.size,
               isSavedSelected = state.activeSection == PortalSection.SAVED,
               soundEnabled = state.soundEnabled,
-              onMalaClick = { vm.openItemById("hanuman") },
+              onMalaClick = { vm.switchSection(PortalSection.MANTRAS) },
               onSavedClick = {
                 if (state.activeSection == PortalSection.SAVED) vm.returnFromSaved()
                 else vm.switchSection(PortalSection.SAVED)
@@ -199,15 +216,47 @@ fun BhaktiSangrahApp(vm: BhaktiViewModel = viewModel()) {
               onSoundToggle = vm::toggleSound,
             )
 
+            // Instant sub-switcher when viewing Sunderkand or Ramayan
+            if (state.activeSection == PortalSection.SUNDERKAND || state.activeSection == PortalSection.RAMAYAN) {
+              Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, GoldBorder.copy(alpha = 0.45f)),
+              ) {
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  val isSk = state.activeSection == PortalSection.SUNDERKAND
+                  EpicSubTabButton(
+                    label = "🐒 Sunderkand (12)",
+                    selected = isSk,
+                    onClick = { vm.switchSection(PortalSection.SUNDERKAND) },
+                    testTag = "subtab_sunderkand",
+                    modifier = Modifier.weight(1f),
+                  )
+                  EpicSubTabButton(
+                    label = "🏹 Ramayan (7 Kands)",
+                    selected = !isSk,
+                    onClick = { vm.switchSection(PortalSection.RAMAYAN) },
+                    testTag = "subtab_ramayan",
+                    modifier = Modifier.weight(1f),
+                  )
+                }
+              }
+            }
+
             Box(modifier = Modifier.weight(1f)) {
               when (state.activeSection) {
                 PortalSection.CHALISAS,
                 PortalSection.AARTIS,
+                PortalSection.MANTRAS,
                 PortalSection.SAVED ->
                   ScriptureCardsScreen(
                     state = state,
                     onSearchChange = vm::updateSearch,
                     onCategorySelect = vm::selectChalisaCategory,
+                    onAartiCategorySelect = vm::selectAartiCategory,
+                    onMantraCategorySelect = vm::selectMantraCategory,
                     onOpenItem = vm::openItemById,
                     onToggleBookmark = vm::toggleBookmark,
                     onResetFilters = vm::resetFilters,
@@ -265,5 +314,33 @@ fun BhaktiSangrahApp(vm: BhaktiViewModel = viewModel()) {
         }
       }
     }
+  }
+}
+
+@Composable
+private fun EpicSubTabButton(
+  label: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+  testTag: String,
+  modifier: Modifier = Modifier,
+) {
+  Box(
+    modifier =
+      modifier
+        .testTag(testTag)
+        .clip(RoundedCornerShape(12.dp))
+        .background(if (selected) Maroon else MaterialTheme.colorScheme.surface)
+        .clickable(onClick = onClick)
+        .padding(vertical = 10.dp, horizontal = 8.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelLarge,
+      fontWeight = FontWeight.Bold,
+      color = if (selected) Marigold else MaterialTheme.colorScheme.primary,
+      maxLines = 1,
+    )
   }
 }

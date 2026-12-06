@@ -290,6 +290,7 @@ object AartiData {
       ScriptureItem(
         id = "banke-bihari-aarti",
         type = ScriptureType.AARTI,
+        aartiCategory = AartiCategory.LOCAL_DEITIES,
         nameHi = "श्री बांके बिहारी तेरी आरती गाऊँ",
         nameEn = "Shri Banke Bihari Teri Aarti Gaun",
         deityHi = "श्री बांके बिहारी जी",
@@ -308,6 +309,7 @@ object AartiData {
       ScriptureItem(
         id = "khatu-shyam-aarti",
         type = ScriptureType.AARTI,
+        aartiCategory = AartiCategory.LOCAL_DEITIES,
         nameHi = "ॐ जय श्री श्याम हरे",
         nameEn = "Om Jai Shri Shyam Hare",
         deityHi = "बाबा खाटू श्याम जी",
@@ -324,5 +326,5 @@ object AartiData {
           Verse("जो ध्यावे फल पावे, सब दुःख से उबरे।\nसेवक जन निज मुख से, श्री श्याम श्याम उचरे॥ ॐ जय श्री श्याम हरे॥ ६॥", "Jo Dhyave Phal Pave, Sab Dukh Se Ubare.\nSevak Jan Nij Mukh Se, Shri Shyam Shyam Uchare. Om Jai Shri Shyam Hare. ||6||", "Whoever meditates upon You attains true fulfillment and rises above every sorrow while chanting \"Jai Shri Shyam!\""),
         ),
       ),
-    )
+    ) + AartiDataSet2.items
 }

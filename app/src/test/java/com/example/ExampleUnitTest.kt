@@ -1,10 +1,14 @@
 package com.example
 
 import com.example.audio.ScriptureReciter
+import com.example.data.AartiCategory
 import com.example.data.AartiData
+import com.example.data.ChalisaCategory
 import com.example.data.ChalisaData
 import com.example.data.EpicData
 import com.example.data.LiveTempleData
+import com.example.data.MantraCategory
+import com.example.data.MantraData
 import com.example.data.ScriptMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,16 +22,22 @@ class ExampleUnitTest {
 
   @Test
   fun datasetsAreCompleteAndUnique() {
-    assertEquals(28, ChalisaData.items.size)
-    assertEquals(16, AartiData.items.size)
+    assertEquals(34, ChalisaData.items.size)
+    assertEquals(24, AartiData.items.size)
+    assertEquals(18, MantraData.items.size)
     assertEquals(12, EpicData.sunderkand.size)
     assertEquals(7, EpicData.ramayanKands.size)
     assertEquals(20, LiveTempleData.temples.size)
 
     val allScriptureIds =
-      (ChalisaData.items + AartiData.items + EpicData.sunderkand + EpicData.ramayanKands)
+      (ChalisaData.items + AartiData.items + MantraData.items + EpicData.sunderkand + EpicData.ramayanKands)
         .map { it.id }
     assertEquals(allScriptureIds.size, allScriptureIds.toSet().size)
+
+    // Verify lookup across all collections
+    assertNotNull(ChalisaData.findById("baba-ramdev"))
+    assertNotNull(ChalisaData.findById("vitthal-aarti"))
+    assertNotNull(ChalisaData.findById("lok-devta-kuldevta-mantra"))
   }
 
   @Test
@@ -62,8 +72,15 @@ class ExampleUnitTest {
         "navagraha",
         "tulsidas",
         "narasimha",
+        "khatu-shyam",
+        "baba-ramdev",
+        "gogaji",
+        "vaishno-devi",
+        "vindhyavasini",
+        "sheetala",
       )
     assertEquals(expectedIds, ChalisaData.items.map { it.id })
+    assertEquals(6, ChalisaData.items.count { it.category == ChalisaCategory.LOCAL_DEITIES })
 
     ChalisaData.items.forEach { chalisa ->
       assertTrue("${chalisa.id} must have isFullText=true", chalisa.isFullText)
@@ -117,9 +134,18 @@ class ExampleUnitTest {
         "ganga-aarti" to 5,
         "banke-bihari-aarti" to 5,
         "khatu-shyam-aarti" to 6,
+        "vaishno-devi-aarti" to 6,
+        "baba-ramdev-aarti" to 6,
+        "gogaji-aarti" to 6,
+        "tejaji-aarti" to 6,
+        "sheetala-aarti" to 6,
+        "bhairav-aarti" to 6,
+        "jagannath-aarti" to 6,
+        "vitthal-aarti" to 6,
       )
 
     assertEquals(expectedCounts.keys.toList(), AartiData.items.map { it.id })
+    assertEquals(10, AartiData.items.count { it.aartiCategory == AartiCategory.LOCAL_DEITIES })
 
     AartiData.items.forEach { aarti ->
       val expectedSize = expectedCounts.getValue(aarti.id)
@@ -145,24 +171,58 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun scriptureReciterBuildsCompleteQueueAndCleansVerseMarkers() {
+  fun everyMantraCollectionIsCompleteAndCategorized() {
+    assertEquals(18, MantraData.items.size)
+    assertTrue(MantraData.items.any { it.mantraCategory == MantraCategory.LOCAL_DEITIES })
+
+    MantraData.items.forEach { collection ->
+      assertNotNull("${collection.id} missing opening invocation", collection.dohaOpening)
+      assertNotNull("${collection.id} missing closing prayer", collection.dohaClosing)
+      assertEquals("${collection.id} must have 5 mantras", 5, collection.verses.size)
+
+      collection.verses.forEachIndexed { idx, mantra ->
+        val num = idx + 1
+        val hiNum = toDevanagariDigits(num)
+        val enMarker = Regex("\\|\\|\\s*$num\\s*\\|\\|")
+        val hiMarker = Regex("॥\\s*($hiNum|$num)\\s*॥")
+        assertTrue("${collection.id} mantra $num hi blank", mantra.hi.isNotBlank())
+        assertTrue("${collection.id} mantra $num en blank", mantra.en.isNotBlank())
+        assertTrue("${collection.id} mantra $num meaning blank", mantra.meaning.isNotBlank())
+        assertTrue(
+          "${collection.id} mantra $num en missing ||$num||",
+          enMarker.containsMatchIn(mantra.en),
+        )
+        assertTrue(
+          "${collection.id} mantra $num hi missing ॥$hiNum॥",
+          hiMarker.containsMatchIn(mantra.hi),
+        )
+      }
+    }
+  }
+
+  @Test
+  fun scriptureReciterBuildsCompleteQueueForChalisasAndMantras() {
     val hanuman = ChalisaData.findById("hanuman")!!
     val hiQueue = ScriptureReciter.buildQueue(hanuman, ScriptMode.HINDI)
-    assertEquals(42, hiQueue.size) // Opening Doha + 40 verses + Closing Doha
+    assertEquals(42, hiQueue.size)
     assertEquals(ScriptureReciter.BLOCK_DOHA_OPEN, hiQueue.first().blockId)
     assertEquals(ScriptureReciter.BLOCK_DOHA_CLOSE, hiQueue.last().blockId)
     assertTrue(hiQueue.all { it.isHindi })
 
-    val enQueue = ScriptureReciter.buildQueue(hanuman, ScriptMode.ENGLISH)
-    assertEquals(42, enQueue.size)
-    assertTrue(enQueue.none { it.isHindi })
+    val ganeshMantra = ChalisaData.findById("ganesh-mantra")!!
+    val mantraQueue = ScriptureReciter.buildQueue(ganeshMantra, ScriptMode.ENGLISH)
+    assertEquals(7, mantraQueue.size) // Opening Invocation + 5 Mantras + Closing Prayer
+    assertEquals("Opening Invocation", mantraQueue.first().label)
+    assertEquals("Mantra 1 of 5", mantraQueue[1].label)
+    assertEquals("Closing Prayer", mantraQueue.last().label)
+    assertTrue(mantraQueue.none { it.isHindi })
 
     val cleanedHi = ScriptureReciter.cleanTextForSpeech("जय हनुमान ज्ञान गुन सागर।\nजय कपीस तिहुँ लोक उजागर ॥१॥")
     assertFalse(cleanedHi.contains("॥"))
     assertFalse(cleanedHi.contains("\n"))
 
-    val cleanedEn = ScriptureReciter.cleanTextForSpeech("Jai Hanuman gyan gun sagar ||1||")
-    assertFalse(cleanedEn.contains("||1||"))
+    val cleanedEn = ScriptureReciter.cleanTextForSpeech("Om Gam Ganapataye Namah ||2||")
+    assertFalse(cleanedEn.contains("||2||"))
   }
 
   @Test

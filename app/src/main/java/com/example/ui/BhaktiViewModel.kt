@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.example.audio.ScriptureReciter
 import com.example.audio.TempleBellPlayer
+import com.example.data.AartiCategory
 import com.example.data.AartiData
 import com.example.data.BhaktiPreferencesRepository
 import com.example.data.ChalisaCategory
@@ -12,6 +13,8 @@ import com.example.data.DarshanCategory
 import com.example.data.EpicData
 import com.example.data.LiveTemple
 import com.example.data.LiveTempleData
+import com.example.data.MantraCategory
+import com.example.data.MantraData
 import com.example.data.PortalSection
 import com.example.data.RecitationSpeed
 import com.example.data.ScriptMode
@@ -29,6 +32,8 @@ data class BhaktiUiState(
   val previousSection: PortalSection = PortalSection.CHALISAS,
   val searchQuery: String = "",
   val activeCategory: ChalisaCategory = ChalisaCategory.ALL,
+  val activeAartiCategory: AartiCategory = AartiCategory.ALL,
+  val activeMantraCategory: MantraCategory = MantraCategory.ALL,
   val darshanFilter: DarshanCategory = DarshanCategory.ALL,
   val selectedTempleId: String = LiveTempleData.temples.first().id,
   val bookmarks: Set<String> = emptySet(),
@@ -59,9 +64,14 @@ data class BhaktiUiState(
           PortalSection.CHALISAS ->
             if (activeCategory == ChalisaCategory.ALL) ChalisaData.items
             else ChalisaData.items.filter { it.category == activeCategory }
-          PortalSection.AARTIS -> AartiData.items
+          PortalSection.AARTIS ->
+            if (activeAartiCategory == AartiCategory.ALL) AartiData.items
+            else AartiData.items.filter { it.aartiCategory == activeAartiCategory }
+          PortalSection.MANTRAS ->
+            if (activeMantraCategory == MantraCategory.ALL) MantraData.items
+            else MantraData.items.filter { it.mantraCategory == activeMantraCategory }
           PortalSection.SAVED ->
-            (ChalisaData.items + AartiData.items + EpicData.sunderkand + EpicData.ramayanKands)
+            (ChalisaData.items + AartiData.items + MantraData.items + EpicData.sunderkand + EpicData.ramayanKands)
               .filter { it.id in bookmarks }
           else -> emptyList()
         }
@@ -72,7 +82,8 @@ data class BhaktiUiState(
           item.deityHi.lowercase().contains(q) ||
           item.nameEn.lowercase().contains(q) ||
           item.deityEn.lowercase().contains(q) ||
-          item.day.lowercase().contains(q)
+          item.day.lowercase().contains(q) ||
+          item.summary.lowercase().contains(q)
       }
     }
 
@@ -149,11 +160,21 @@ class BhaktiViewModel(application: Application) : AndroidViewModel(application) 
     _uiState.update { it.copy(activeCategory = category) }
   }
 
+  fun selectAartiCategory(category: AartiCategory) {
+    _uiState.update { it.copy(activeAartiCategory = category) }
+  }
+
+  fun selectMantraCategory(category: MantraCategory) {
+    _uiState.update { it.copy(activeMantraCategory = category) }
+  }
+
   fun resetFilters() {
     _uiState.update {
       it.copy(
         searchQuery = "",
         activeCategory = ChalisaCategory.ALL,
+        activeAartiCategory = AartiCategory.ALL,
+        activeMantraCategory = MantraCategory.ALL,
         activeSection = if (it.activeSection == PortalSection.SAVED) PortalSection.CHALISAS else it.activeSection,
       )
     }

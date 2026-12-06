@@ -8,11 +8,14 @@ object ChalisaData {
       ChalisaDataSet4.items +
       ChalisaDataSet5.items +
       ChalisaDataSet6.items +
-      ChalisaDataSet7.items
+      ChalisaDataSet7.items +
+      ChalisaDataSet8.items +
+      ChalisaDataSet9.items
 
   fun findById(id: String): ScriptureItem? =
     items.firstOrNull { it.id == id }
       ?: AartiData.items.firstOrNull { it.id == id }
+      ?: MantraData.items.firstOrNull { it.id == id }
       ?: EpicData.sunderkand.firstOrNull { it.id == id }
       ?: EpicData.ramayanKands.firstOrNull { it.id == id }
 }
