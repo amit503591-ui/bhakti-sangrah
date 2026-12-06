@@ -21,4 +21,8 @@
     <string name="ring_ghanti">Ring Ghanti</string>
     <string name="pushpanjali">Pushpanjali</string>
     <string name="watch_youtube">Watch on YouTube</string>
+    <string name="tts_listen_path">Listen Path</string>
+    <string name="tts_pause">Pause</string>
+    <string name="tts_resume">Resume</string>
+    <string name="tts_stop">Stop</string>
 </resources>

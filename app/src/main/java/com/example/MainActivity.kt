@@ -257,6 +257,10 @@ fun BhaktiSangrahApp(vm: BhaktiViewModel = viewModel()) {
             },
             onChantBead = vm::chantMalaBead,
             onResetMala = vm::resetMala,
+            onToggleRecitation = vm::toggleRecitation,
+            onStopRecitation = { vm.stopRecitation(silent = false) },
+            onVoiceGenderChange = vm::setVoiceGender,
+            onRecitationSpeedChange = vm::setRecitationSpeed,
           )
         }
       }

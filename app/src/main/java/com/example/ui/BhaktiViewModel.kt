@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.example.audio.ScriptureReciter
 import com.example.audio.TempleBellPlayer
 import com.example.data.AartiData
 import com.example.data.BhaktiPreferencesRepository
@@ -12,9 +13,12 @@ import com.example.data.EpicData
 import com.example.data.LiveTemple
 import com.example.data.LiveTempleData
 import com.example.data.PortalSection
+import com.example.data.RecitationSpeed
 import com.example.data.ScriptMode
 import com.example.data.ScriptureItem
 import com.example.data.ScriptureType
+import com.example.data.TtsPlaybackState
+import com.example.data.VoiceGender
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +39,11 @@ data class BhaktiUiState(
   val showMeaning: Boolean = false,
   val fontSizeIndex: Int = 1,
   val soundEnabled: Boolean = true,
+  val voiceGender: VoiceGender = VoiceGender.FEMALE,
+  val recitationSpeed: RecitationSpeed = RecitationSpeed.NORMAL,
+  val ttsState: TtsPlaybackState = TtsPlaybackState.STOPPED,
+  val activeRecitingBlockId: String? = null,
+  val activeRecitingLabel: String? = null,
   val readerItem: ScriptureItem? = null,
   val readerChapterIndex: Int = 0,
   val aartiThaliOpen: Boolean = false,
@@ -90,9 +99,31 @@ class BhaktiViewModel(application: Application) : AndroidViewModel(application) 
         showMeaning = repo.getShowMeaning(),
         fontSizeIndex = repo.getFontSizeIndex(),
         soundEnabled = repo.getSoundEnabled(),
+        voiceGender = repo.getVoiceGender(),
+        recitationSpeed = repo.getRecitationSpeed(),
       )
     )
   val uiState: StateFlow<BhaktiUiState> = _uiState.asStateFlow()
+
+  private val reciter =
+    ScriptureReciter(
+      context = application,
+      onStateChanged = { playbackState, blockId, label ->
+        _uiState.update {
+          it.copy(
+            ttsState = playbackState,
+            activeRecitingBlockId = blockId,
+            activeRecitingLabel = label,
+          )
+        }
+      },
+      onCompleted = {
+        ringBell(grand = true, toast = "🪔 Sacred recitation completed! 🙏")
+      },
+      onError = { message ->
+        showToast("⚠️ $message")
+      },
+    )
 
   fun switchSection(section: PortalSection) {
     _uiState.update { current ->
@@ -155,6 +186,7 @@ class BhaktiViewModel(application: Application) : AndroidViewModel(application) 
       return
     }
     val item = ChalisaData.findById(id) ?: return
+    reciter.stop(silent = true)
     _uiState.update {
       it.copy(
         readerItem = item,
@@ -168,6 +200,7 @@ class BhaktiViewModel(application: Application) : AndroidViewModel(application) 
   fun openChapter(type: ScriptureType, index: Int) {
     val list = if (type == ScriptureType.SUNDERKAND) EpicData.sunderkand else EpicData.ramayanKands
     if (index !in list.indices) return
+    reciter.stop(silent = true)
     _uiState.update {
       it.copy(
         readerItem = list[index],
@@ -186,7 +219,55 @@ class BhaktiViewModel(application: Application) : AndroidViewModel(application) 
   }
 
   fun closeReader() {
+    reciter.stop(silent = true)
     _uiState.update { it.copy(readerItem = null, aartiThaliOpen = false) }
+  }
+
+  fun toggleRecitation() {
+    val state = _uiState.value
+    val item = state.readerItem ?: return
+    reciter.togglePlayPause(
+      item = item,
+      scriptMode = state.scriptMode,
+      gender = state.voiceGender,
+      speed = state.recitationSpeed,
+    )
+  }
+
+  fun stopRecitation(silent: Boolean = false) {
+    reciter.stop(silent = silent)
+    if (!silent) {
+      showToast("⏹ Recitation stopped")
+    }
+  }
+
+  fun setVoiceGender(gender: VoiceGender) {
+    repo.saveVoiceGender(gender)
+    _uiState.update {
+      it.copy(
+        voiceGender = gender,
+        toastMessage = "${gender.icon} Switched to ${gender.label} Recitation Voice",
+      )
+    }
+    val state = _uiState.value
+    reciter.updateSettings(
+      item = state.readerItem,
+      scriptMode = state.scriptMode,
+      gender = gender,
+      speed = state.recitationSpeed,
+    )
+  }
+
+  fun setRecitationSpeed(speed: RecitationSpeed) {
+    repo.saveRecitationSpeed(speed)
+    _uiState.update { it.copy(recitationSpeed = speed) }
+    val state = _uiState.value
+    reciter.updateSettings(
+      item = state.readerItem,
+      scriptMode = state.scriptMode,
+      gender = state.voiceGender,
+      speed = speed,
+    )
   }
 
   fun toggleAartiThali() {
@@ -237,6 +318,13 @@ class BhaktiViewModel(application: Application) : AndroidViewModel(application) 
   fun setScriptMode(mode: ScriptMode) {
     repo.saveScriptMode(mode)
     _uiState.update { it.copy(scriptMode = mode) }
+    val state = _uiState.value
+    reciter.updateSettings(
+      item = state.readerItem,
+      scriptMode = mode,
+      gender = state.voiceGender,
+      speed = state.recitationSpeed,
+    )
   }
 
   fun toggleMeaning() {
@@ -310,5 +398,10 @@ class BhaktiViewModel(application: Application) : AndroidViewModel(application) 
 
   fun clearToast() {
     _uiState.update { it.copy(toastMessage = null) }
+  }
+
+  override fun onCleared() {
+    reciter.shutdown()
+    super.onCleared()
   }
 }

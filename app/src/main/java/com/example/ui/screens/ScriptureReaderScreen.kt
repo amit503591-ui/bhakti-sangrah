@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,12 +59,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.audio.ScriptureReciter
 import com.example.data.EpicData
+import com.example.data.RecitationSpeed
 import com.example.data.ScriptMode
 import com.example.data.ScriptureItem
 import com.example.data.ScriptureType
 import com.example.data.Verse
+import com.example.data.VoiceGender
 import com.example.ui.BhaktiUiState
+import com.example.ui.components.AudioRecitationBar
 import com.example.ui.components.JapMalaFooter
 import com.example.ui.components.VirtualAartiStage
 import com.example.ui.theme.EmeraldSacred
@@ -94,6 +98,10 @@ fun ScriptureReaderScreen(
   onPushpanjaliToast: () -> Unit,
   onChantBead: () -> Unit,
   onResetMala: () -> Unit,
+  onToggleRecitation: () -> Unit,
+  onStopRecitation: () -> Unit,
+  onVoiceGenderChange: (VoiceGender) -> Unit,
+  onRecitationSpeedChange: (RecitationSpeed) -> Unit,
 ) {
   BackHandler(onBack = onClose)
 
@@ -102,6 +110,27 @@ fun ScriptureReaderScreen(
 
   LaunchedEffect(item.id) {
     listState.scrollToItem(0)
+  }
+
+  LaunchedEffect(state.activeRecitingBlockId, item.id) {
+    val blockId = state.activeRecitingBlockId ?: return@LaunchedEffect
+    val hasOpeningDoha = item.dohaOpening != null
+    val versesStartIndex = if (hasOpeningDoha) 3 else 2
+    val targetIndex =
+      when {
+        blockId == ScriptureReciter.BLOCK_DOHA_OPEN && hasOpeningDoha -> 1
+        blockId == ScriptureReciter.BLOCK_DOHA_CLOSE && item.dohaClosing != null ->
+          versesStartIndex + item.verses.size
+        blockId.startsWith("verse-") -> {
+          val verseIdx = blockId.removePrefix("verse-").toIntOrNull()
+          if (verseIdx != null && verseIdx in item.verses.indices) versesStartIndex + verseIdx
+          else null
+        }
+        else -> null
+      }
+    if (targetIndex != null) {
+      listState.animateScrollToItem(targetIndex)
+    }
   }
 
   val isBookmarked = item.id in state.bookmarks
@@ -346,6 +375,18 @@ fun ScriptureReaderScreen(
         }
       }
 
+      // Audio Recitation Bar (Native Android Text-to-Speech)
+      AudioRecitationBar(
+        ttsState = state.ttsState,
+        voiceGender = state.voiceGender,
+        recitationSpeed = state.recitationSpeed,
+        activeLabel = state.activeRecitingLabel,
+        onTogglePlayPause = onToggleRecitation,
+        onStop = onStopRecitation,
+        onVoiceGenderChange = onVoiceGenderChange,
+        onSpeedChange = onRecitationSpeedChange,
+      )
+
       // Collapsible Virtual Aarti Thali Stage (Aarti mode)
       AnimatedVisibility(visible = item.type == ScriptureType.AARTI && state.aartiThaliOpen) {
         VirtualAartiStage(
@@ -406,6 +447,7 @@ fun ScriptureReaderScreen(
               showMeaning = state.showMeaning,
               hiFontSp = hiFontSp,
               enFontSp = enFontSp,
+              isReciting = state.activeRecitingBlockId == ScriptureReciter.BLOCK_DOHA_OPEN,
             )
           }
         }
@@ -441,13 +483,14 @@ fun ScriptureReaderScreen(
         }
 
         // Verses
-        items(items = item.verses) { verse ->
+        itemsIndexed(items = item.verses) { idx, verse ->
           VerseCard(
             verse = verse,
             scriptMode = state.scriptMode,
             showMeaning = state.showMeaning,
             hiFontSp = hiFontSp,
             enFontSp = enFontSp,
+            isReciting = state.activeRecitingBlockId == ScriptureReciter.verseBlockId(idx),
           )
         }
 
@@ -463,6 +506,7 @@ fun ScriptureReaderScreen(
               showMeaning = state.showMeaning,
               hiFontSp = hiFontSp,
               enFontSp = enFontSp,
+              isReciting = state.activeRecitingBlockId == ScriptureReciter.BLOCK_DOHA_CLOSE,
             )
           }
         }
@@ -526,23 +570,30 @@ private fun DohaCard(
   showMeaning: Boolean,
   hiFontSp: androidx.compose.ui.unit.TextUnit,
   enFontSp: androidx.compose.ui.unit.TextUnit,
+  isReciting: Boolean = false,
 ) {
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(18.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)),
-    border = BorderStroke(1.5.dp, GoldBorder),
+    colors =
+      CardDefaults.cardColors(
+        containerColor =
+          if (isReciting) Marigold.copy(alpha = 0.28f)
+          else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
+      ),
+    border = BorderStroke(if (isReciting) 2.5.dp else 1.5.dp, if (isReciting) Saffron else GoldBorder),
+    elevation = CardDefaults.cardElevation(defaultElevation = if (isReciting) 4.dp else 0.dp),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(16.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-      Surface(color = Maroon, shape = CircleShape) {
+      Surface(color = if (isReciting) Saffron else Maroon, shape = CircleShape) {
         Text(
-          text = badge,
+          text = if (isReciting) "🔊 $badge" else badge,
           style = MaterialTheme.typography.labelSmall,
-          color = Marigold,
+          color = if (isReciting) Color.White else Marigold,
           fontWeight = FontWeight.Bold,
           modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
         )
@@ -576,13 +627,23 @@ private fun VerseCard(
   showMeaning: Boolean,
   hiFontSp: androidx.compose.ui.unit.TextUnit,
   enFontSp: androidx.compose.ui.unit.TextUnit,
+  isReciting: Boolean = false,
 ) {
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    border = BorderStroke(1.dp, GoldBorder.copy(alpha = 0.45f)),
-    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    colors =
+      CardDefaults.cardColors(
+        containerColor =
+          if (isReciting) Marigold.copy(alpha = 0.24f)
+          else MaterialTheme.colorScheme.surface
+      ),
+    border =
+      BorderStroke(
+        width = if (isReciting) 2.dp else 1.dp,
+        color = if (isReciting) Saffron else GoldBorder.copy(alpha = 0.45f),
+      ),
+    elevation = CardDefaults.cardElevation(defaultElevation = if (isReciting) 4.dp else 1.dp),
   ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(16.dp),

@@ -37,6 +37,30 @@ enum class ScriptMode(val label: String) {
   DUAL("Dual"),
 }
 
+enum class VoiceGender(val label: String, val icon: String) {
+  FEMALE("Female", "👩"),
+  MALE("Male", "👨"),
+}
+
+enum class RecitationSpeed(val rate: Float, val shortLabel: String, val label: String) {
+  CALM(0.8f, "0.8x", "0.8x Calm"),
+  NORMAL(0.95f, "1.0x", "1.0x Normal"),
+  BRISK(1.15f, "1.15x", "1.15x Brisk"),
+}
+
+enum class TtsPlaybackState {
+  STOPPED,
+  PLAYING,
+  PAUSED,
+}
+
+data class RecitationSegment(
+  val blockId: String,
+  val text: String,
+  val isHindi: Boolean,
+  val label: String,
+)
+
 data class Verse(
   val hi: String,
   val en: String,

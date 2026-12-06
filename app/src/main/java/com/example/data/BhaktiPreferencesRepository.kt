@@ -62,6 +62,24 @@ class BhaktiPreferencesRepository(context: Context) {
     prefs.edit { putInt(KEY_FONT_SIZE, index.coerceIn(0, 3)) }
   }
 
+  fun getVoiceGender(): VoiceGender {
+    val saved = prefs.getString(KEY_VOICE_GENDER, VoiceGender.FEMALE.name)
+    return VoiceGender.entries.firstOrNull { it.name == saved } ?: VoiceGender.FEMALE
+  }
+
+  fun saveVoiceGender(gender: VoiceGender) {
+    prefs.edit { putString(KEY_VOICE_GENDER, gender.name) }
+  }
+
+  fun getRecitationSpeed(): RecitationSpeed {
+    val saved = prefs.getString(KEY_TTS_SPEED, RecitationSpeed.NORMAL.name)
+    return RecitationSpeed.entries.firstOrNull { it.name == saved } ?: RecitationSpeed.NORMAL
+  }
+
+  fun saveRecitationSpeed(speed: RecitationSpeed) {
+    prefs.edit { putString(KEY_TTS_SPEED, speed.name) }
+  }
+
   companion object {
     private const val KEY_BOOKMARKS = "bookmarks"
     private const val KEY_COMPLETED = "completed_chapters"
@@ -71,5 +89,7 @@ class BhaktiPreferencesRepository(context: Context) {
     private const val KEY_SCRIPT = "script_mode"
     private const val KEY_MEANING = "show_meaning"
     private const val KEY_FONT_SIZE = "font_size_index"
+    private const val KEY_VOICE_GENDER = "voice_gender"
+    private const val KEY_TTS_SPEED = "tts_speed"
   }
 }
